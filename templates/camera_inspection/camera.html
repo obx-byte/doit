@@ -1,0 +1,193 @@
+{% extends 'layout.html' %}
+
+
+
+{% block body %}
+<style nonce="{{ csp_nonce }}">
+
+
+.cam_input {
+    border: 2px solid #ccc;
+    padding: 6px;
+}
+
+.cam_input.valid {
+    border-color: green;
+    background: green;
+    color:black;
+}
+
+.cam_input.invalid {
+    border-color: red;
+    background: green;
+    color:black;
+}
+
+</style>
+
+
+
+
+   
+    <div style="width:100%; display: flex;  gap:40px;margin-left: 150px; margin-top: 50px;" id="datafromcamera" >
+      
+    
+        <div>
+        <label for="">Charge No:</label>
+        <input type="text" class="cam_input" id="c_number"  placeholder="Charge Number" name="c_number" readonly><br><br>
+        </div>
+        <div>
+            <label for="">Batch No:</label>
+        <input type="text" class="cam_input" id="b_number"  placeholder="Batch Number" name="b_number" readonly><br><br>
+        </div>
+        <div>
+            <label for="">Part No:</label>
+        <input type="text" class="cam_input" id="p_number"  placeholder="Part Number"  name="p_number" readonly><br><br>
+        </div>
+        <div>
+             <label for="">Vendor No:</label>
+        <input type="text" class="cam_input" id="v_number" placeholder="Vendor Number" name="v_number" readonly><br><br>
+
+
+        <input type="hidden" id="camera_value">
+
+        </div>
+         
+    </div>
+
+     
+    <div style="width:60%; position: relative; margin:auto;">
+        <h4>Live Camera</h4>
+        <img id="liveFeed" src="{% url 'camera_live'%}" width="70%" height="600px">
+        <img id="snapshot" width="100%">
+    </div>
+
+</div>
+
+
+
+<div id="resultModal" class="modal-overlay" style="display:none;">
+  <div class="modal-box">
+    <h3>Inspection Result</h3>
+
+    <img id="modalImage" style="width:100%; border:1px solid #ccc; margin-bottom:15px;">
+
+    <div style="text-align:center;">
+      <button id="okBtn" class="btn-ok">OK</button>
+      <button id="ngBtn" class="btn-ng">NOT OK</button>
+    </div>
+  </div>
+</div>
+
+
+
+
+
+<script nonce={{csp_nonce}} src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha256-/xUj+3OJU5yExlq6GSYGSHk7tPXikynS7ogEvDej/m4=" crossorigin="anonymous"></script>
+
+
+
+
+
+<script nonce="{{ csp_nonce }}">
+$(document).ready(function () {
+
+    setInterval(function(){
+
+        $.ajax({
+            url: "{% url 'camera_data' %}",
+            type: "POST",
+            contentType: "application/json",
+            data: JSON.stringify({}),  
+            headers: {
+                "X-CSRFToken": "{{ csrf_token }}"
+            },
+            success: function (res) {
+
+                console.log("FRONTEND RECEIVED:", res);
+
+                if (res.status === "waiting") return;
+
+                $("#c_number").val(res.charge_code);
+                $("#b_number").val(res.batch_code);
+                $("#p_number").val(res.part_code);
+                $("#v_number").val(res.vendor_code);
+
+                if (res.status=="ok"){
+                    $(".cam_input").addClass("valid").removeClass("invalid");
+
+                }
+                else if(res.status=="duplicate") $(".cam_input").addClass("valid").removeClass("invalid");
+
+
+            },
+            error: function (err) {
+                console.error("AJAX error:", err);
+            }
+        });
+
+    }, 1000); 
+});
+</script>
+
+
+
+<script nonce={{csp_nonce}}>
+
+$(document).ready(function () {
+
+    $(document).on("keydown", function (e) {
+        if (e.key === "Enter") {
+            e.preventDefault();   
+            console.log("ENTER pressed → capturing image");
+            captureImage();
+        }
+    });
+
+});
+
+function captureImage() {
+
+    let batch  = $("#b_number").val();
+    let part   = $("#p_number").val();
+    let charge = $("#c_number").val();
+    let vendor = $("#v_number").val();
+
+    $.ajax({
+        url: "/camera/capture/",
+        type: "POST",
+        contentType: "application/json",
+        dataType: "json",
+        headers: {
+            "X-CSRFToken": "{{ csrf_token }}"
+        },
+        data: JSON.stringify({
+            batch: batch,
+            part: part,
+            charge: charge,
+            vendor: vendor
+        }),
+        success: function(res){
+
+            console.log(res)
+            if (res.image_base64) {
+                $("#snapshot").attr(
+                    "src",
+                    "data:image/jpeg;base64," + res.image_base64
+                );
+            }
+        },
+        error: function(xhr){
+            console.error("Capture failed:", xhr.status, xhr.responseText);
+        }
+    });
+}
+</script>
+
+
+
+
+
+{% endblock body %}
+
+

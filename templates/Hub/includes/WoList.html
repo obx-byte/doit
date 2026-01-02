@@ -1,0 +1,31 @@
+<div class=" mt-0 pt-0  d-flex flex-row align-items-center justify-content-end">
+    <a href="{% url 'print_qr_codes' part.id %}" class="btn btn-primary">Print QR Codes</a>
+</div>
+<div class="card mb-4 mt-3" data-aos="fade-down">
+    <h5 class="m-0 font-weight-bold  mt-4 text-primary text-center">Work Order Number List</h5>
+
+    <div class="table-responsive px-3 py-3">
+        <table class="table align-items-center table-flush table-hover" id="WorkOrderList">
+            <thead class="thead-light">
+                <tr>
+                    <th class="text-center thSize">Part No</th>
+                    <th class="text-center thSize">Work Order Number</th>
+                    <th class="text-center thSize">Quantity</th>
+                    <th class="text-center thSize">QR Code</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for workOrder in workOrders %}
+                <tr>
+                    <td class="text-center tdSize">{{ workOrder.part }}</td>
+                    <td class="text-center tdSize">{{ workOrder.workOrderNumber }}</td>
+                    <td class="text-center tdSize">{{ workOrder.perWorkOrderQuantity }}</td>
+                    <td class="text-center tdSize">
+                        <img src="{{ workOrder.qr_code.url }}" alt="QR Code" class="Qrimage">
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
